@@ -1,0 +1,54 @@
+name: Screenshots
+
+# Builds the app, launches it in the iOS Simulator in demo mode and captures
+# a screenshot of every tab in light and dark mode. Run it from the Actions tab.
+on:
+  workflow_dispatch:
+
+jobs:
+  screenshots:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Boot simulator
+        run: |
+          DEVICE=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone 1[0-9] Pro \(' | sed 's/ ($//')
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+
+      - name: Build app
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project AlarmApp.xcodeproj \
+            -scheme AlarmApp \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,name=$DEVICE" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Capture screenshots
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/AlarmApp.app
+          BUNDLE=com.example.AlarmApp
+          mkdir -p screenshots
+          xcrun simctl install booted "$APP"
+          xcrun simctl status_bar booted override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          names=(alarms timer stopwatch reminders settings)
+          for appearance in light dark; do
+            xcrun simctl ui booted appearance $appearance
+            for tab in 0 1 2 3 4; do
+              xcrun simctl terminate booted $BUNDLE || true
+              xcrun simctl launch booted $BUNDLE -demoMode YES -demoTab $tab
+              sleep 4
+              xcrun simctl io booted screenshot "screenshots/${names[$tab]}-$appearance.png"
+            done
+          done
+          ls -la screenshots
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots

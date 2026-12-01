@@ -12,11 +12,22 @@ final class AppContainer {
     init() {
         let settings = UserDefaultsSettingsRepository()
         settingsRepository = settings
+        soundPlayer = SystemSoundPlayer()
+
+        #if DEBUG
+        if DemoMode.isEnabled {
+            let folder = DemoMode.makeDataDirectory()
+            alarmRepository = LocalAlarmRepository(store: JSONFileStore(fileName: "alarms.json", directory: folder))
+            reminderRepository = LocalReminderRepository(store: JSONFileStore(fileName: "reminders.json", directory: folder))
+            notificationService = DemoNotificationScheduler()
+            return
+        }
+        #endif
+
         alarmRepository = LocalAlarmRepository()
         reminderRepository = LocalReminderRepository()
         // Created at launch so it becomes the notification delegate (handles Snooze).
         notificationService = LocalNotificationService(settingsRepository: settings)
-        soundPlayer = SystemSoundPlayer()
     }
 
     // MARK: - Use cases
