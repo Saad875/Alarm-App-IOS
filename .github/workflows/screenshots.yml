@@ -52,6 +52,17 @@ jobs:
           done
           ls -la screenshots
 
+      - name: Print screenshots (base64, for environments without artifact access)
+        run: |
+          mkdir -p small
+          for f in screenshots/*.png; do
+            name=$(basename "$f")
+            sips -Z 1320 "$f" --out "small/$name" >/dev/null
+            echo "=====BEGIN $name"
+            base64 -b 76 -i "small/$name"
+            echo "=====END $name"
+          done
+
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
