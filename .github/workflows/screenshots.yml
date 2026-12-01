@@ -4,6 +4,10 @@ name: Screenshots
 # a screenshot of every tab in light and dark mode. Run it from the Actions tab.
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/screenshots.yml
+      - AlarmApp/App/DemoMode.swift
 
 jobs:
   screenshots:
